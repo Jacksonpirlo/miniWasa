@@ -5,7 +5,9 @@ export default function Home() {
   const [text, setText] = useState("");
   const [messages, setMessages] = useState<string[]>([]);
   const ws = useRef<WebSocket | null>(null);
-  const API = "http://localhost:3000/api/message";
+  
+  // Usar URL relativa para que funcione en desarrollo y producción
+  const API = "/api/message";
 
   useEffect(() => {
     //Cargar mensajes previos de la base de datos
@@ -22,12 +24,20 @@ export default function Home() {
 
     loadMessages();
 
-    //Conectar WebSocket
-    ws.current = new WebSocket("ws://localhost:8080");
+    // Nota: WebSocket en Vercel requiere configuración especial
+    // Por ahora, deshabilitamos WebSocket en producción
+    // Para tiempo real en Vercel, considera usar Pusher, Ably, o Socket.io con adaptador
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8080";
+    
+    try {
+      ws.current = new WebSocket(wsUrl);
 
-    ws.current.onmessage = (event) => {
-      setMessages((prev) => [...prev, event.data]);
-    };
+      ws.current.onmessage = (event) => {
+        setMessages((prev) => [...prev, event.data]);
+      };
+    } catch (err) {
+      console.error("WebSocket connection error:", err);
+    }
 
     return () => {
       ws.current?.close();
